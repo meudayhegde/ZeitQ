@@ -51,9 +51,9 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-org/zeitq"
-Repository = "https://github.com/your-org/zeitq"
-Changelog = "https://github.com/your-org/zeitq/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/meudayhegde/ZeitQ"
+Repository = "https://github.com/meudayhegde/ZeitQ"
+Changelog = "https://github.com/meudayhegde/ZeitQ/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/zeitq"]
