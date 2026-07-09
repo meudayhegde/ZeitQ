@@ -623,6 +623,31 @@ class TaskExecutor:
         run_id: Optional[uuid.UUID] = None,
     ) -> Any:
         payload: Dict[str, Any] = task.payload or {}
+
+        # Auto-inject a DB session for handlers that declare a "session"
+        # parameter but don't receive one in their task payload.  This is the
+        # standard pattern for task handlers that need database access — they
+        # declare ``async def my_task(session)`` and the session is provided
+        # automatically.  Isolated handlers (separate process) skip injection
+        # since they cannot share a DB session.
+        needs_session = (
+            not handler.isolate
+            and "session" in handler.required_params
+            and "session" not in payload
+        )
+
+        if needs_session:
+            async with self.repo_factory() as repo:
+                kwargs = self._build_kwargs(handler, {**payload, "session": repo.session})
+                timeout = task.execution_timeout_seconds
+                if handler.is_async:
+                    coro = handler.func(**kwargs)
+                else:
+                    coro = anyio.to_thread.run_sync(lambda: handler.func(**kwargs))
+                if timeout:
+                    return await asyncio.wait_for(coro, timeout=timeout)
+                return await coro
+
         kwargs = self._build_kwargs(handler, payload)
         timeout = task.execution_timeout_seconds
 

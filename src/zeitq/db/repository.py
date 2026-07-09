@@ -29,6 +29,16 @@ class ScheduledTaskRepository:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
+    @property
+    def session(self) -> AsyncSession:
+        """Expose the underlying SQLAlchemy session for task handlers that need
+        direct DB access (``session.execute()``, ``session.commit()``, etc.).
+
+        The session-injection path in ``TaskExecutor._invoke`` passes this
+        instead of the repository when a handler declares a ``session`` parameter.
+        """
+        return self.db
+
     # --- scheduled_task reads ---------------------------------------------
 
     async def get_task(self, task_id: uuid.UUID) -> Optional[ScheduledTask]:
